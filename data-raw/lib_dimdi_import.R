@@ -1,6 +1,11 @@
 ## Extract required files ----
 define_meta_files <- function(version) {
-  if (as.numeric(version) == 2024) {
+  if (as.numeric(version) == 2026) {
+    zip_transition <- here::here(glue::glue("data-raw/dimdi/ueberleitung/icd10gm2026syst-ueberl_20251111.zip"))
+    files_transition <- glue::glue("Klassifikationsdateien/icd10gm{version}syst_umsteiger_{as.numeric(version)-1}_{version}_20251111.txt")
+    zip_meta <- here::here(glue::glue("data-raw/dimdi/systematik/icd10gm2026syst-meta.zip"))
+    files_meta <- paste0("Klassifikationsdateien/icd10gm", version, "syst_", c("kodes", "kapitel", "gruppen"), ".txt")
+  } else if (as.numeric(version) == 2024) {
     zip_transition <- here::here(glue::glue("data-raw/dimdi/ueberleitung/icd10gm2024syst-ueberl.zip"))
     files_transition <- glue::glue("Klassifikationsdateien/icd10gm{version}syst_umsteiger_{as.numeric(version)-1}_20221206_{version}.txt")
     zip_meta <- here::here(glue::glue("data-raw/dimdi/systematik/icd10gm2024syst-meta.zip"))
@@ -28,7 +33,8 @@ define_meta_files <- function(version) {
     } else if (as.numeric(version) >= 2013) {
       zip_transition <- here::here(glue::glue("data-raw/dimdi/ueberleitung/x1gua{version}.zip"))
       files_transition <- glue::glue("Klassifikationsdateien/icd10gm{version}syst_umsteiger_{as.numeric(version)-1}_{version}.txt")
-      zip_meta <- here::here(glue::glue("data-raw/dimdi/systematik/x1gma{version}.zip"))
+      # The 2014 metadata were re-released on 2013-10-15
+      zip_meta <- here::here(glue::glue("data-raw/dimdi/systematik/x1gma{version}{ifelse(as.numeric(version) == 2014, '-20131015', '')}.zip"))
       files_meta <- paste0("Klassifikationsdateien/icd10gm", version, "syst_", c("kodes", "kapitel", "gruppen"), ".txt")
     } else if (as.numeric(version) >= 2009) {
       zip_transition <- here::here(glue::glue("data-raw/dimdi/ueberleitung/x1ueb{as.numeric(version) - 1}_{version}.zip"))

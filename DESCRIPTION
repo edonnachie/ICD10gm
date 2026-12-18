@@ -7,7 +7,7 @@ Authors@R: c(
   )
 Description: Provides convenient access to the German modification of the International Classification of Diagnoses, 10th revision (ICD-10-GM). It provides functionality to aid in the identification, specification and historisation of ICD-10 codes. Its intended use is the analysis of routinely collected data in the context of epidemiology, medical research and health services research. The underlying metadata are released by the German Institute for Medical Documentation and Information <https://www.dimdi.de>, and are redistributed in accordance with their license.
 Depends:
-    R (>= 3.1.2)
+    R (>= 3.5)
 License: MIT + file LICENSE
 URL: https://edonnachie.github.io/ICD10gm/, https://doi.org/10.5281/zenodo.2542833
 BugReports: https://github.com/edonnachie/ICD10gm/issues/

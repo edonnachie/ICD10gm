@@ -1,6 +1,6 @@
 source(here::here("data-raw/lib_dimdi_import.R"))
 
-year_range <- 2004:2024
+year_range <- 2004:2026
 
 ## Read in files ----
 purrr::walk(year_range, extract_icd_meta_files)
@@ -21,57 +21,36 @@ icd_meta_blocks <- within(icd_meta_blocks,
 icd_meta_codes <- within(icd_meta_codes, icd3 <- substr(icd_sub, 1, 3))
 
 
-## Clean up UTF-8 encoding ----
-# Older ICD-10-GM versions encode special characters as hex
-# I've been unable to solve this elegantly, making the following hack necessary
-# See also:
-# https://stackoverflow.com/questions/33415388/whats-the-difference-between-hex-code-x-and-unicode-u-chars
-# https://www.lima-city.de/thread/ausgabe-von-oe-ae-ue-in-konsolenfenster
-# https://www.c-plusplus.net/forum/topic/39326/deutsche-umlaute
-# https://www.utf8-zeichentabelle.de/unicode-utf8-table.pl?unicodeinhtml=hex
+## Convert all labels to UTF-8 ----
+# The source files changed encoding over time:
+#   2004:      CP850 (DOS)
+#   2005-2009: latin1
+#   2010-:     UTF-8
+# Labels are converted according to the year of the file they came from.
+# Strings must not be modified bytewise, as this corrupts valid UTF-8
+# (e.g. the second byte of "Ä").
 
-cleanup_utf8 <- function(str) {
-  # Now ensure all latin1 is converted to UTF-8
-  str[Encoding(str) == "latin1"] <- iconv(str, from = "latin1", to = "UTF-8")
-
-  # ANSI with \u00
-  str <- gsub("\u0084", "ä", str, useBytes = TRUE)
-  str <- gsub("\u008e", "Ä", str, useBytes = TRUE)
-  str <- gsub("\u0094", "ö", str, useBytes = TRUE)
-  str <- gsub("\u0099", "Ö", str, useBytes = TRUE)
-  str <- gsub("\u0081", "ü", str, useBytes = TRUE)
-  str <- gsub("\u009a", "Ü", str, useBytes = TRUE)
-  str <- gsub("\u00e1", "ß", str, useBytes = TRUE)
-
-  # ANSI
-  str <- gsub("\x84", "ä", str, useBytes = TRUE)
-  str <- gsub("\x8e", "Ä", str, useBytes = TRUE)
-  str <- gsub("\x94", "ö", str, useBytes = TRUE)
-  str <- gsub("\x99", "Ö", str, useBytes = TRUE)
-  str <- gsub("\x81", "ü", str, useBytes = TRUE)
-  str <- gsub("\x9a", "Ü", str, useBytes = TRUE)
-  str <- gsub("\xe1", "ß", str, useBytes = TRUE)
-  # UTF-8
-  str <- gsub("\xe4", "ä", str, useBytes = TRUE)
-  str <- gsub("\xc4", "Ä", str, useBytes = TRUE)
-  str <- gsub("\xf6", "ö", str, useBytes = TRUE)
-  str <- gsub("\xd6", "Ö", str, useBytes = TRUE)
-  str <- gsub("\xfc", "ü", str, useBytes = TRUE)
-  str <- gsub("\xdc", "Ü", str, useBytes = TRUE)
-  str <- gsub("\xdf", "ß", str, useBytes = TRUE)
-
+cleanup_utf8 <- function(str, year) {
+  # Discard any encoding marks set on import and work from the raw bytes
+  Encoding(str) <- "unknown"
+  from <- ifelse(year == 2004, "CP850", ifelse(year < 2010, "latin1", "UTF-8"))
+  for (enc in unique(from)) {
+    i <- which(from == enc)
+    str[i] <- iconv(str[i], from = enc, to = "UTF-8")
+  }
+  stopifnot(all(validUTF8(str)))
   str
 }
 
 icd_meta_codes <- within(icd_meta_codes, {
-  label <- cleanup_utf8(label)
-  label_icd3 <- cleanup_utf8(label_icd3)
-  label_icd4 <- cleanup_utf8(label_icd4)
-  label_icd5 <- cleanup_utf8(label_icd5)
+  label <- cleanup_utf8(label, year)
+  label_icd3 <- cleanup_utf8(label_icd3, year)
+  label_icd4 <- cleanup_utf8(label_icd4, year)
+  label_icd5 <- cleanup_utf8(label_icd5, year)
 })
 
-icd_meta_blocks$block_label <- cleanup_utf8(icd_meta_blocks$block_label)
-icd_meta_chapters$chapter_label <- cleanup_utf8(icd_meta_chapters$chapter_label)
+icd_meta_blocks$block_label <- cleanup_utf8(icd_meta_blocks$block_label, icd_meta_blocks$year)
+icd_meta_chapters$chapter_label <- cleanup_utf8(icd_meta_chapters$chapter_label, icd_meta_chapters$year)
 
 
 icd_meta_transition <- within(icd_meta_transition, {
